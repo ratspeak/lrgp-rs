@@ -133,7 +133,15 @@ fn legal_uci_moves(board: &Board) -> Vec<String> {
         moves.extend(mvs);
         false
     });
-    moves.into_iter().map(|m| format!("{}", m)).collect()
+    moves
+        .into_iter()
+        .map(|m| format!("{}", cozy_chess::util::display_uci_move(board, m)))
+        .collect()
+}
+
+/// Standard UCI (castling as `e1g1`) to cozy-chess's king-takes-rook form; `e1h1` still parses.
+fn parse_uci(board: &Board, uci: &str) -> Option<Move> {
+    cozy_chess::util::parse_uci_move(board, uci).ok()
 }
 
 fn in_check(board: &Board) -> bool {
@@ -195,9 +203,7 @@ fn insufficient_material(board: &Board) -> bool {
 fn replay_moves(moves: &[String]) -> Result<Board, String> {
     let mut board = Board::default();
     for uci in moves {
-        let mv: Move = uci
-            .parse()
-            .map_err(|_| format!("UCI parse failed: {uci}"))?;
+        let mv = parse_uci(&board, uci).ok_or_else(|| format!("UCI parse failed: {uci}"))?;
         let mut legal: Vec<Move> = Vec::new();
         board.generate_moves(|mvs| {
             legal.extend(mvs);
@@ -217,7 +223,7 @@ fn hash_history(moves: &[String]) -> Vec<u64> {
     let mut hashes = Vec::with_capacity(moves.len() + 1);
     hashes.push(board.hash());
     for uci in moves {
-        let Ok(mv) = uci.parse::<Move>() else {
+        let Some(mv) = parse_uci(&board, uci) else {
             break;
         };
         board.play(mv);
@@ -1052,9 +1058,9 @@ impl ChessApp {
             }
         };
 
-        let mv: Move = match uci.parse() {
-            Ok(m) => m,
-            Err(_) => {
+        let mv = match parse_uci(&board, &uci) {
+            Some(m) => m,
+            None => {
                 return OutgoingResult {
                     payload: HashMap::new(),
                     fallback_text: format!("[LRGP Chess] Invalid UCI: {uci}"),
@@ -1342,9 +1348,8 @@ impl ChessApp {
             Err(e) => return (false, Some(format!("Local replay failed: {e}"))),
         };
 
-        let mv: Move = match uci.parse() {
-            Ok(m) => m,
-            Err(_) => return (false, Some(format!("Invalid UCI: {uci}"))),
+        let Some(mv) = parse_uci(&board, &uci) else {
+            return (false, Some(format!("Invalid UCI: {uci}")));
         };
 
         let mut legal: Vec<Move> = Vec::new();
@@ -1761,9 +1766,8 @@ impl GameApp for ChessApp {
             Ok(board) => board,
             Err(error) => return (false, Some(format!("Local replay failed: {error}"))),
         };
-        let mv: Move = match uci.parse() {
-            Ok(mv) => mv,
-            Err(_) => return (false, Some(format!("Invalid UCI: {uci}"))),
+        let Some(mv) = parse_uci(&board, uci) else {
+            return (false, Some(format!("Invalid UCI: {uci}")));
         };
         let mut legal = Vec::new();
         board.generate_moves(|moves| {
@@ -2672,5 +2676,40 @@ mod tests {
         assert!(valid);
         let (valid, _) = app.validate_action("nope", CMD_MOVE, &HashMap::new(), "x");
         assert!(!valid);
+    }
+
+    #[test]
+    fn castling_uses_standard_uci_both_ways() {
+        // King and rook with nothing between: e1g1 (short) and, for Black, e8c8 (long).
+        let opening = [
+            "e2e4", "d7d5", "g1f3", "d8d6", "f1e2", "c8g4", "b2b3", "b8c6",
+        ];
+        let mut history: Vec<String> = opening.iter().map(|m| m.to_string()).collect();
+        let board = replay_moves(&history).expect("opening replays");
+        let legal = legal_uci_moves(&board);
+        assert!(
+            legal.contains(&"e1g1".to_string()),
+            "short castle is offered as e1g1"
+        );
+        assert!(
+            !legal.contains(&"e1h1".to_string()),
+            "never as king-takes-rook"
+        );
+        history.push("e1g1".into());
+        history.push("e8c8".into());
+        let board = replay_moves(&history).expect("standard castling replays");
+        assert_eq!(board.piece_on(Square::G1), Some(Piece::King));
+        assert_eq!(board.piece_on(Square::F1), Some(Piece::Rook));
+        assert_eq!(board.piece_on(Square::C8), Some(Piece::King));
+        assert_eq!(board.piece_on(Square::D8), Some(Piece::Rook));
+        // A history a Ratspeak build wrote as king-takes-rook still replays the same.
+        let mut old = history[..opening.len()].to_vec();
+        old.push("e1h1".into());
+        old.push("e8a8".into());
+        assert_eq!(
+            replay_moves(&old).expect("old castling replays").hash(),
+            board.hash()
+        );
+        assert_eq!(hash_history(&history).len(), history.len() + 1);
     }
 }
