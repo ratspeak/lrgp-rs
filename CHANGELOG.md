@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.2 — 2026-12-11
+
+### Fixed
+
+- Chess castling uses standard UCI (`e1g1`, `e1c1`), as other chess software
+  expects; histories that castled the old way (`e1h1`) still replay.
+
 ## 0.4.1 — 2026-08-17
 
 ### Added
