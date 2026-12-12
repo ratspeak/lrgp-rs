@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.4.3 — 2026-12-12
+
+### Fixed
+
+- SQLite moves to rusqlite 0.43 (bundled SQLite from libsqlite3-sys 0.40),
+  clearing RUSTSEC-2026-0459 (CVE-2026-119375). rusqlite 0.43 needs Rust 1.89,
+  so lrgp-rs now requires Rust 1.89.
+
 ## 0.4.2 — 2026-12-11
 
 ### Fixed

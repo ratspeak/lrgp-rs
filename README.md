@@ -19,7 +19,7 @@ LRGP carries game actions in LXMF custom fields over any reachable Reticulum pat
 
 ## Quick Start
 
-This checkout declares **0.4.2** and requires Rust **1.87+**. The crate is used from source; select the source revision or release your application has qualified. Run the local examples from the repository root:
+This checkout declares **0.4.3** and requires Rust **1.89+**. The crate is used from source; select the source revision or release your application has qualified. Run the local examples from the repository root:
 
 ```sh
 cargo run --example basic_envelope
@@ -112,7 +112,7 @@ checked APIs. They reject non-canonical fields, unsupported lexical forms,
 oversize envelopes, and trailing bytes rather than placing malformed LRGP data
 on the wire.
 
-Current 0.4.2 has a conformance limit: the Rust byte decoder rejects duplicate
+Current 0.4.3 has a conformance limit: the Rust byte decoder rejects duplicate
 keys in the envelope and its direct payload map, but does not reject duplicate
 keys in maps nested deeper inside custom payload values.
 The specification still requires rejection at every depth. If

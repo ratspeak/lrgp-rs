@@ -1,9 +1,9 @@
 [package]
 name = "lrgp"
-version = "0.4.2"
+version = "0.4.3"
 edition = "2024"
 license = "MIT"
-rust-version = "1.87"
+rust-version = "1.89"
 publish = false
 description = "Lightweight Reticulum Gaming Protocol — multiplayer games over LXMF mesh networks"
 repository = "https://github.com/ratspeak/lrgp-rs"
@@ -21,7 +21,7 @@ rmp-serde = "1"
 rmpv = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 thiserror = "2"
 tracing = "0.1"
 rand = "0.8"

@@ -11,7 +11,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_MSRV = "1.87"
+EXPECTED_MSRV = "1.89"
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
